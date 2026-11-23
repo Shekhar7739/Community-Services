@@ -1,0 +1,115 @@
+{
+  "trained_at": "2026-11-23T19:41:34.739747+00:00",
+  "model_version": "gridguard-ml-v1.0",
+  "dataset": {
+    "path": "datasets\\battery_telemetry_synthetic.csv",
+    "records_total": 6480,
+    "records_after_windowing": 6280,
+    "battery_units": 24,
+    "train_records": 4967,
+    "test_records": 1313,
+    "split": "GroupShuffleSplit by battery_id (80/20) - no unit appears in both sets",
+    "missing_values_imputed": 59,
+    "synthetic": true
+  },
+  "features": [
+    "temperature",
+    "voltage",
+    "current",
+    "state_of_charge",
+    "charging_cycles",
+    "operating_hours",
+    "temperature_lag1",
+    "temperature_lag3",
+    "temperature_lag6",
+    "voltage_lag1",
+    "voltage_lag3",
+    "voltage_lag6",
+    "current_lag1",
+    "current_lag3",
+    "current_lag6",
+    "state_of_charge_lag1",
+    "state_of_charge_lag3",
+    "state_of_charge_lag6",
+    "state_of_health_lag1",
+    "state_of_health_lag3",
+    "state_of_health_lag6"
+  ],
+  "classification": {
+    "model": "RandomForestClassifier",
+    "labels": [
+      "critical",
+      "healthy",
+      "warning"
+    ],
+    "accuracy": 0.97411,
+    "precision": 0.97542,
+    "recall": 0.97411,
+    "f1": 0.97408,
+    "confusion_matrix": [
+      [
+        294,
+        2,
+        25
+      ],
+      [
+        0,
+        731,
+        0
+      ],
+      [
+        0,
+        7,
+        254
+      ]
+    ]
+  },
+  "regression": {
+    "soh": {
+      "target": "state_of_health",
+      "fallback_model": "RandomForestRegressor",
+      "target_space": "raw",
+      "mae": 2.6023,
+      "rmse": 3.21258,
+      "r2": 0.93348,
+      "model": "TensorFlow/Keras MLP (temporal-window features)"
+    },
+    "rul": {
+      "target": "remaining_useful_life",
+      "fallback_model": "RandomForestRegressor",
+      "target_space": "raw",
+      "mae": 240.16993,
+      "rmse": 288.04824,
+      "r2": 0.79796,
+      "model": "TensorFlow/Keras MLP (temporal-window features)"
+    },
+    "degradation": {
+      "target": "degradation_rate",
+      "fallback_model": "RandomForestRegressor",
+      "target_space": "raw",
+      "mae": 0.00139,
+      "rmse": 0.00244,
+      "r2": 0.86369,
+      "model": "TensorFlow/Keras MLP (temporal-window features)"
+    }
+  },
+  "anomaly_detection": {
+    "model": "IsolationForest",
+    "trained_on": "healthy-condition training records only"
+  },
+  "keras_available": true,
+  "disclaimer": "Demonstration results on reproducible synthetic data. These metrics are NOT validated industrial performance and must not be used for safety-critical decisions.",
+  "edge_model": {
+    "model": "DecisionTreeClassifier (max_depth=6)",
+    "inputs": [
+      "temperature",
+      "voltage",
+      "current",
+      "state_of_charge",
+      "state_of_health_lag1"
+    ],
+    "accuracy": 0.97411,
+    "f1": 0.97405
+  },
+  "tensorflow_version": "2.21.0"
+}
