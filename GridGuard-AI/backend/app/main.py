@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -93,10 +94,19 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 @app.exception_handler(Exception)
 async def unhandled_exception(request: Request, exc: Exception) -> JSONResponse:
-    logger.exception("Unhandled error on %s: %s", request.url.path, exc)
+    error_id = uuid.uuid4().hex[:8]
+    logger.exception("Unhandled error %s on %s: %s", error_id, request.url.path, exc)
+    error: dict[str, object] = {
+        "message": "Internal server error",
+        "error_id": error_id,
+    }
+    # Development deployments return the exception class/message so a
+    # failed integration can be diagnosed without dashboard log access.
+    if settings.environment.lower() != "production":
+        error["detail"] = f"{type(exc).__name__}: {exc}"
     return JSONResponse(
         status_code=500,
-        content={"status": "error", "error": {"message": "Internal server error"}},
+        content={"status": "error", "error": error},
     )
 
 
