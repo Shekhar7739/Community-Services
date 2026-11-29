@@ -16,6 +16,10 @@ DATA_DIR = BASE_DIR / "datasets"
 MODEL_DIR = BASE_DIR / "trained_models"
 RUNTIME_DIR = BASE_DIR / "runtime"
 
+# The deployed SPA origin must work even if an older CORS_ORIGINS override is
+# still set on the hosting platform.
+REQUIRED_CORS_ORIGINS = ("https://community-services-tau.vercel.app",)
+
 
 class Settings(BaseSettings):
     """Environment-driven settings for the GridGuard AI backend."""
@@ -39,7 +43,13 @@ class Settings(BaseSettings):
     mongodb_timeout_ms: int = 2500
     force_local_db: bool = False
 
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "https://community-services-tau.vercel.app"
+    )
+    # Vercel preview deployments use generated hostnames. Keep the pattern
+    # narrow so unrelated origins are not accepted.
+    cors_origin_regex: str | None = r"^https://community-services-[A-Za-z0-9-]+\.vercel\.app$"
     sensor_interval_seconds: float = 3.0
     simulation_enabled: bool = True
     simulation_seed: int = 20261124
@@ -55,7 +65,9 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+        origins = {origin.strip() for origin in self.cors_origins.split(",") if origin.strip()}
+        origins.update(REQUIRED_CORS_ORIGINS)
+        return sorted(origins)
 
     @property
     def local_db_path(self) -> Path:

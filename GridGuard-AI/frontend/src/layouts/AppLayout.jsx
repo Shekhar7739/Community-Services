@@ -98,13 +98,23 @@ function SidebarContent({ onNavigate }) {
 }
 
 export default function AppLayout() {
-  const { theme, toggleTheme, sidebarOpen, setSidebarOpen, wsStatus, lastMessageAt } = useApp()
+  const { theme, toggleTheme, sidebarOpen, setSidebarOpen, wsStatus, lastMessageAt, backendStatus } = useApp()
   const location = useLocation()
   const title = titles[location.pathname] || 'GridGuard AI'
 
-  const status = Object.values(wsStatus).includes('connected')
+  const streamStatus = Object.values(wsStatus).includes('connected')
     ? 'connected'
     : Object.values(wsStatus).includes('connecting') ? 'connecting' : 'offline'
+  const status = backendStatus === 'waking' || backendStatus === 'offline' || backendStatus === 'checking'
+    ? backendStatus
+    : streamStatus
+  const statusText = {
+    checking: 'Checking backend…',
+    waking: 'Waking backend…',
+    offline: 'Backend offline',
+    connected: 'Live stream active',
+    connecting: 'Connecting…',
+  }[status] || 'Stream offline'
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-navy-950">
@@ -127,8 +137,8 @@ export default function AppLayout() {
             </p>
           </div>
           <div className="hidden items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-medium text-slate-600 md:flex dark:bg-navy-800 dark:text-slate-300">
-            <span className={`h-1.5 w-1.5 rounded-full ${status === 'connected' ? 'bg-energy-500' : status === 'connecting' ? 'bg-warn-500' : 'bg-danger-500'}`} />
-            {status === 'connected' ? 'Live stream active' : status === 'connecting' ? 'Connecting…' : 'Stream offline'}
+            <span className={`h-1.5 w-1.5 rounded-full ${status === 'connected' ? 'bg-energy-500' : ['connecting', 'checking', 'waking'].includes(status) ? 'bg-warn-500' : 'bg-danger-500'}`} />
+            {statusText}
           </div>
           <button className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 dark:hover:bg-navy-800" onClick={toggleTheme} aria-label="Toggle dark mode">
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}

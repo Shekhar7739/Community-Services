@@ -1,14 +1,14 @@
 import { Globe2, HeartHandshake, Leaf, Recycle, ShieldCheck, Zap } from 'lucide-react'
-import { Disclaimer, LoadingState, Metric, PageHeader, Panel } from '../components/ui'
+import { Disclaimer, ErrorState, LoadingState, Metric, PageHeader, Panel } from '../components/ui'
 import { useApi } from '../hooks/useApi'
 import { endpoints } from '../services/api'
 
 const icons = [Zap, Globe2, HeartHandshake, Recycle]
 
 export default function CommunityImpact() {
-  const { data, loading, error } = useApi(endpoints.impact)
+  const { data, loading, error, refresh } = useApi(endpoints.impact)
   if (loading && !data) return <LoadingState rows={6} />
-  if (error && !data) return <div className="text-sm text-danger-600">{error}</div>
+  if (error && !data) return <ErrorState message={error} onRetry={refresh} />
   if (!data) return null
 
   return (

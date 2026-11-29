@@ -20,12 +20,12 @@ export default function Faults() {
 
       <div className="grid gap-5 xl:grid-cols-3">
         <Panel title="Faults by category" subtitle="Detected events across the fleet" className="xl:col-span-2" bodyClass="pt-2">
-          {stats.loading && !stats.data ? <LoadingState rows={4} /> : <BarCompare data={stats.data?.by_category || []} height={260} bars={[{ key: 'value', name: 'Events', color: '#EF4444' }]} layout="vertical" />}
+          {stats.loading && !stats.data ? <LoadingState rows={4} /> : stats.error ? <ErrorState message={stats.error} onRetry={stats.refresh} /> : <BarCompare data={stats.data?.by_category || []} height={260} bars={[{ key: 'value', name: 'Events', color: '#EF4444' }]} layout="vertical" />}
         </Panel>
         <Panel title="Severity split" subtitle="Critical vs warning detections" bodyClass="pt-2">
-          <DonutChart data={(stats.data?.by_severity || []).map((item) => ({
+          {stats.error ? <ErrorState message={stats.error} onRetry={stats.refresh} /> : <DonutChart data={(stats.data?.by_severity || []).map((item) => ({
             ...item, color: item.name === 'critical' ? '#EF4444' : item.name === 'warning' ? '#F59E0B' : '#2563EB',
-          }))} height={240} />
+          }))} height={240} />}
         </Panel>
       </div>
 

@@ -19,7 +19,7 @@ export default function Maintenance() {
 
       <div className="grid gap-5 xl:grid-cols-3">
         <Panel title="Priority distribution" subtitle="Latest recommendation per unit" className="xl:col-span-2" bodyClass="pt-2">
-          {summary.loading && !summary.data ? <LoadingState rows={4} /> : <BarCompare data={summary.data?.priority_breakdown || []} height={230} bars={[{ key: 'value', name: 'Units', color: '#F59E0B' }]} />}
+          {summary.loading && !summary.data ? <LoadingState rows={4} /> : summary.error ? <ErrorState message={summary.error} onRetry={summary.refresh} /> : <BarCompare data={summary.data?.priority_breakdown || []} height={230} bars={[{ key: 'value', name: 'Units', color: '#F59E0B' }]} />}
         </Panel>
         <Panel title="How priorities are assigned" subtitle="Recommendation engine rules" bodyClass="space-y-3 text-xs text-slate-600 dark:text-slate-300">
           <p><strong className="text-danger-600">Immediate:</strong> critical model classification or hard threshold breach — act within 24 hours.</p>

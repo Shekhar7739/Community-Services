@@ -143,19 +143,23 @@ export default function Predictions() {
           )}
         </Panel>
         <Panel title="Pipeline & features" subtitle="Reproducible training methodology" bodyClass="space-y-3">
-          <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
-            <p><strong className="text-slate-800 dark:text-white">Dataset:</strong> {metrics?.dataset?.records_total || '—'} synthetic records across {metrics?.dataset?.battery_units || '—'} units.</p>
-            <p><strong className="text-slate-800 dark:text-white">Split:</strong> {metrics?.dataset?.split || 'Grouped train/test split'}.</p>
-            <p><strong className="text-slate-800 dark:text-white">Models:</strong> Keras MLP regressors, RandomForest classifier, Isolation Forest anomaly detector, DecisionTree edge model.</p>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(info.data?.features || []).map((feature) => (
-              <span key={feature} className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] text-slate-600 dark:bg-navy-800 dark:text-slate-300">{feature}</span>
-            ))}
-          </div>
-          <div className="flex items-center gap-2 text-xs font-medium text-energy-600">
-            <BrainCircuit size={15} /> {model.data?.keras_available ? `TensorFlow ${model.data.tensorflow_version} loaded` : 'sklearn fallback active'}
-          </div>
+          {info.error ? <ErrorState message={info.error} onRetry={info.refresh} /> : (
+            <>
+              <div className="space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                <p><strong className="text-slate-800 dark:text-white">Dataset:</strong> {metrics?.dataset?.records_total || '—'} synthetic records across {metrics?.dataset?.battery_units || '—'} units.</p>
+                <p><strong className="text-slate-800 dark:text-white">Split:</strong> {metrics?.dataset?.split || 'Grouped train/test split'}.</p>
+                <p><strong className="text-slate-800 dark:text-white">Models:</strong> Keras MLP regressors, RandomForest classifier, Isolation Forest anomaly detector, DecisionTree edge model.</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(info.data?.features || []).map((feature) => (
+                  <span key={feature} className="rounded-md bg-slate-100 px-2 py-1 font-mono text-[10px] text-slate-600 dark:bg-navy-800 dark:text-slate-300">{feature}</span>
+                ))}
+              </div>
+              <div className="flex items-center gap-2 text-xs font-medium text-energy-600">
+                <BrainCircuit size={15} /> {model.data?.keras_available ? `TensorFlow ${model.data.tensorflow_version} loaded` : 'sklearn fallback active'}
+              </div>
+            </>
+          )}
         </Panel>
       </div>
     </div>

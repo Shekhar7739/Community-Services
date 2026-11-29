@@ -1,5 +1,5 @@
 import { Activity, Cloud, Cpu, Gauge, Radio, ShieldCheck, Wifi } from 'lucide-react'
-import { KpiCard, LoadingState, Metric, PageHeader, Panel, StatusBadge } from '../components/ui'
+import { ErrorState, KpiCard, LoadingState, Metric, PageHeader, Panel, StatusBadge } from '../components/ui'
 import { useApi } from '../hooks/useApi'
 import { endpoints } from '../services/api'
 
@@ -8,7 +8,7 @@ export default function EdgeComputing() {
   const logs = useApi(endpoints.edgeLogs)
 
   if (status.loading && !status.data) return <LoadingState rows={8} />
-  if (status.error && !status.data) return <div className="text-sm text-danger-600">{status.error}</div>
+  if (status.error && !status.data) return <ErrorState message={status.error} onRetry={status.refresh} />
   if (!status.data) return null
   const s = status.data
 
@@ -59,7 +59,7 @@ export default function EdgeComputing() {
       </div>
 
       <Panel title="Recent processing decisions" subtitle="Each frame is either forwarded or retained locally" bodyClass="p-0">
-        {logs.loading && !logs.data ? <div className="p-5"><LoadingState rows={5} /></div> : (
+        {logs.loading && !logs.data ? <div className="p-5"><LoadingState rows={5} /></div> : logs.error ? <div className="p-5"><ErrorState message={logs.error} onRetry={logs.refresh} /></div> : (
           <div className="overflow-x-auto">
             <table className="gg-table text-xs">
               <thead><tr><th>Log ID</th><th>Battery</th><th>Local condition</th><th>Violations</th><th>Anomaly</th><th>Decision</th><th>Latency</th><th>Time</th></tr></thead>

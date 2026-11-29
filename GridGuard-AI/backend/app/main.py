@@ -71,12 +71,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# The frontend is a browser SPA on Vercel. There is no cookie-based session,
+# so credentials are intentionally disabled. Only the verbs the app actually
+# uses are allowed; Content-Type is required by the JSON client.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
+    allow_origin_regex=settings.cors_origin_regex,
     allow_credentials=False,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
 )
 
 @app.exception_handler(RequestValidationError)
@@ -120,11 +124,14 @@ async def ws_monitoring(websocket: WebSocket) -> None:
 
 
 # Optional: serve a production frontend build from the same origin.
+# Check the assets directory too: Vite removes/recreates it during a build,
+# and mounting a missing directory makes the whole app fail to import.
 frontend_dist = Path(__file__).resolve().parents[2] / "frontend" / "dist"
-if frontend_dist.exists():
+assets_dir = frontend_dist / "assets"
+if frontend_dist.is_dir() and assets_dir.is_dir():
     from fastapi.staticfiles import StaticFiles
 
-    app.mount("/assets", StaticFiles(directory=frontend_dist / "assets"), name="assets")
+    app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
 
     from fastapi.responses import FileResponse
 

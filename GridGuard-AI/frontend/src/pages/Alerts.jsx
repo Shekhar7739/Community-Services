@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { BellRing, CheckCheck, Filter } from 'lucide-react'
-import { KpiCard, LoadingState, PageHeader, Panel, StatusBadge } from '../components/ui'
+import { ErrorState, KpiCard, LoadingState, PageHeader, Panel, StatusBadge } from '../components/ui'
 import { useApp } from '../context/AppContext'
 import { useApi } from '../hooks/useApi'
-import { api, endpoints } from '../services/api'
+import { endpoints } from '../services/api'
 
 export default function Alerts() {
   const { liveAlerts } = useApp()
@@ -11,6 +11,7 @@ export default function Alerts() {
   const [resolved, setResolved] = useState('false')
   const [battery, setBattery] = useState('')
   const [busy, setBusy] = useState(null)
+  const [actionError, setActionError] = useState(null)
   const stats = useApi(endpoints.alertStats)
   const alerts = useApi(() => endpoints.alerts({
     category: category === 'all' ? undefined : category,
@@ -21,8 +22,15 @@ export default function Alerts() {
 
   const resolve = async (id) => {
     setBusy(id)
-    try { await api.patch(`/alerts/${id}/resolve`); await Promise.all([alerts.refresh(), stats.refresh()]) }
-    finally { setBusy(null) }
+    setActionError(null)
+    try {
+      await endpoints.resolveAlert(id)
+      await Promise.all([alerts.refresh(), stats.refresh()])
+    } catch (err) {
+      setActionError(err.userMessage || err.message || 'Could not resolve the alert.')
+    } finally {
+      setBusy(null)
+    }
   }
 
   return (
@@ -37,6 +45,16 @@ export default function Alerts() {
         <KpiCard label="Information" value={stats.data?.information} icon={BellRing} tone="slate" />
         <KpiCard label="Resolved" value={stats.data?.resolved} icon={CheckCheck} tone="energy" />
       </div>
+
+      {stats.error && (
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-danger-50 px-4 py-2 text-xs text-danger-700 dark:bg-danger-500/10 dark:text-danger-300">
+          <span>Alert statistics unavailable: {stats.error}</span>
+          <button className="gg-btn-ghost !px-2 !py-1 text-[11px]" onClick={stats.refresh}>Retry</button>
+        </div>
+      )}
+      {actionError && (
+        <div className="rounded-lg bg-danger-50 px-4 py-2 text-xs text-danger-700 dark:bg-danger-500/10 dark:text-danger-300">{actionError}</div>
+      )}
 
       {liveAlerts.length > 0 && (
         <Panel title="Live notification feed" subtitle="Received over WebSocket during this session" bodyClass="p-0">
@@ -65,7 +83,7 @@ export default function Alerts() {
             <option value="false">Open</option><option value="true">Resolved</option><option value="all">All</option>
           </select>
         </div>}>
-        {alerts.loading && !alerts.data ? <div className="p-5"><LoadingState rows={6} /></div> : !alerts.data?.length ? <div className="p-8 text-center text-sm text-slate-500">No alerts match these filters.</div> : (
+        {alerts.loading && !alerts.data ? <div className="p-5"><LoadingState rows={6} /></div> : alerts.error ? <div className="p-5"><ErrorState message={alerts.error} onRetry={alerts.refresh} /></div> : !alerts.data?.length ? <div className="p-8 text-center text-sm text-slate-500">No alerts match these filters.</div> : (
           <div className="overflow-x-auto">
             <table className="gg-table">
               <thead><tr><th>Alert</th><th>Battery</th><th>Category</th><th>Message</th><th>Created</th><th>Status</th><th /></tr></thead>

@@ -144,9 +144,75 @@ The backend is a Python web service. Use these settings (also captured in [`rend
 | Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
 | Health Check Path | `/api/health` |
 
+Set these **Render Environment Variables** (they are also declared in `render.yaml`):
+
+| Variable | Value |
+| --- | --- |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,https://community-services-tau.vercel.app` |
+| `CORS_ORIGIN_REGEX` | `^https://community-services-[A-Za-z0-9-]+\.vercel\.app$` |
+| `SIMULATION_ENABLED` | `true` |
+| `SENSOR_INTERVAL_SECONDS` | `3.0` |
+
+The production SPA origin is always allowed by the application even if an older `CORS_ORIGINS` override is present, but keeping the dashboard value in sync avoids confusion. Changing environment variables requires a redeploy.
+
 Do **not** use `gunicorn app:app`: `gunicorn` is not a dependency, and the FastAPI instance lives in `app.main`, not in the `app` package root.
 
 To apply the checked-in configuration to an existing service, sync the Blueprint and ensure the `name` in `render.yaml` matches the Render service name. Alternatively, paste the Start Command above into the service's Settings page and redeploy.
+
+---
+
+## Production deployment
+
+| Component | URL / platform |
+| --- | --- |
+| Frontend | https://community-services-tau.vercel.app |
+| Backend API | https://community-services-ohos.onrender.com |
+| Health check | https://community-services-ohos.onrender.com/api/health |
+
+### Vercel (frontend)
+
+| Setting | Value |
+| --- | --- |
+| Repository | `Shekhar7739/Community-Services` |
+| Branch | `main` |
+| Root Directory | `GridGuard-AI/frontend` |
+| Framework Preset | Vite |
+| Build Command | `npm run build` |
+| Output Directory | `dist` |
+| Install Command | `npm install` |
+
+Set these **Vercel Environment Variables** for Production (and Preview if previews should talk to the same backend):
+
+| Variable | Value |
+| --- | --- |
+| `VITE_API_URL` | `https://community-services-ohos.onrender.com` |
+| `VITE_WS_URL` | `wss://community-services-ohos.onrender.com` |
+
+Do not append `/api` or `/ws`; the client adds those paths. Vite inlines these at build time, so **redeploy after changing them**. The values are also used to derive a safe `wss://` URL automatically if `VITE_WS_URL` is omitted.
+
+`frontend/vercel.json` rewrites unknown paths to `index.html` so direct navigation to routes such as `/monitoring` works with React Router.
+
+### Render (backend) networking
+
+The backend allows these browser origins by default:
+
+- `http://localhost:5173`
+- `http://127.0.0.1:5173`
+- `https://community-services-tau.vercel.app`
+- Vercel preview hosts matching `https://community-services-*.vercel.app`
+
+The production Vercel origin is injected unconditionally, so an older `CORS_ORIGINS` override on Render cannot remove it. Other origins can be added with `CORS_ORIGINS`, and preview hosts with `CORS_ORIGIN_REGEX`. Do not enable credentials: the application has no cookie-based session. Allowed methods are `GET`, `POST`, `PATCH` and `OPTIONS`; allowed headers are `Content-Type`, `Authorization` and `X-Requested-With`.
+
+### Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| Every page shows `Network Error` | Backend CORS does not allow the Vercel origin | Check the preflight: `curl -i -X OPTIONS -H 'Origin: https://community-services-tau.vercel.app' -H 'Access-Control-Request-Method: GET' https://community-services-ohos.onrender.com/api/health`. It must return `access-control-allow-origin`, not `Disallowed CORS origin`. If it does not, redeploy the backend with the current code. |
+| First request after inactivity is slow or times out | Render free instance is asleep | The client retries idempotent GETs with backoff and the header shows `Waking backend…`. Manually opening `/api/health` also wakes it. |
+| Header shows `Stream offline` | WebSocket could not connect | Confirm `VITE_WS_URL` is `wss://…` (never `ws://` from an HTTPS page) and that Render is awake. WebSocket paths are `/ws/sensors`, `/ws/alerts`, `/ws/monitoring`. |
+| Refreshing `/monitoring` returns 404 | SPA rewrite missing | Keep `frontend/vercel.json` in the deployed root directory. |
+| Data loads locally but not on Vercel | Build-time env vars missing | Set `VITE_API_URL` / `VITE_WS_URL`, then rebuild. Vite does not read them at runtime. |
+| Mixed-content warnings | Plain `ws://` or `http://` from HTTPS page | Use `wss://` / `https://`; the client upgrades automatically when possible. |
 
 ---
 
@@ -162,9 +228,10 @@ Key variables (see [`.env.example`](.env.example) and [`backend/.env.example`](b
 | `SIMULATION_ENABLED` | `true` | Start the background IoT simulator |
 | `SENSOR_INTERVAL_SECONDS` | `3.0` | Simulated telemetry interval |
 | `SIMULATION_SEED` | `20261124` | Reproducible simulator/dataset seed |
-| `CORS_ORIGINS` | localhost:5173 | Comma-separated browser origins |
-| `VITE_API_URL` | unset | Frontend API override; dev proxy is used when unset |
-| `VITE_WS_URL` | unset | Frontend WebSocket override |
+| `CORS_ORIGINS` | localhost + production Vercel origin | Comma-separated browser origins; the production SPA origin is always allowed even when overridden |
+| `CORS_ORIGIN_REGEX` | `^https://community-services-[A-Za-z0-9-]+\.vercel\.app$` | Optional regex for Vercel preview deployments |
+| `VITE_API_URL` | unset locally / Render URL in production | Frontend API origin; dev proxy is used when unset locally |
+| `VITE_WS_URL` | unset locally / `wss://` Render URL in production | Frontend WebSocket origin; derived from `VITE_API_URL` when omitted |
 
 The seeded demo user is `admin` / `GridGuard2026!` (PBKDF2 hash). It is for demonstration only; no authentication endpoints are implemented.
 

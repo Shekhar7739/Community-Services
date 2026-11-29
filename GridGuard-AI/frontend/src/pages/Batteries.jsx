@@ -103,7 +103,7 @@ export default function Batteries() {
               </div>
               <button className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-navy-800" onClick={() => setSelected(null)}><X size={18} /></button>
             </div>
-            {detail.loading && !detail.data ? <LoadingState rows={5} /> : detail.error ? <ErrorState message={detail.error} /> : detail.data && (
+            {detail.loading && !detail.data ? <LoadingState rows={5} /> : detail.error ? <ErrorState message={detail.error} onRetry={detail.refresh} /> : detail.data && (
               <div className="space-y-5">
                 <div className="grid grid-cols-2 gap-2">
                   <Metric label="Type" value={detail.data.battery.battery_type} />
