@@ -10,3 +10,14 @@ services:
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
+    envVars:
+      # The deployed Vercel SPA must be allowed by CORS. The backend also
+      # always allows this origin in code, even if this value is overridden.
+      - key: CORS_ORIGINS
+        value: http://localhost:5173,http://127.0.0.1:5173,https://community-services-tau.vercel.app
+      - key: CORS_ORIGIN_REGEX
+        value: ^https://community-services-[A-Za-z0-9-]+\.vercel\.app$
+      - key: SIMULATION_ENABLED
+        value: "true"
+      - key: SENSOR_INTERVAL_SECONDS
+        value: "3.0"

@@ -57,7 +57,10 @@ class PredictionService:
                     "preprocessor": preprocessor,
                     "classifier": joblib.load(MODEL_DIR / "fault_classifier.joblib"),
                     "anomaly": joblib.load(MODEL_DIR / "anomaly_detector.joblib"),
-                    "fallbacks": joblib.load(MODEL_DIR / "fallback_regressors.joblib"),
+                    # The sklearn fallback bundle is large; load it only when a
+                    # Keras model is unavailable. This keeps peak memory lower
+                    # on small Render instances.
+                    "fallbacks": None,
                     "keras": {},
                 }
                 metrics_path = MODEL_DIR / "metrics.json"
@@ -90,6 +93,20 @@ class PredictionService:
     def load_error(self) -> str | None:
         return self._load_error
 
+    def _fallback_regressors(self) -> dict[str, Any] | None:
+        """Load the large sklearn regressor bundle only when it is needed."""
+        artifacts = self._load()
+        if artifacts is None:
+            return None
+        with self._lock:
+            if artifacts["fallbacks"] is None:
+                try:
+                    artifacts["fallbacks"] = joblib.load(MODEL_DIR / "fallback_regressors.joblib")
+                except Exception as exc:
+                    logger.error("Could not load fallback regressors: %s", exc)
+                    return None
+            return artifacts["fallbacks"]
+
     def metrics(self) -> dict[str, Any]:
         artifacts = self._load()
         if not artifacts:
@@ -102,7 +119,8 @@ class PredictionService:
         result["available"] = True
         result["loaded_models"] = {
             "keras": sorted(artifacts["keras"].keys()),
-            "sklearn": ["fault_classifier", "anomaly_detector", "fallback_regressors"],
+            "sklearn": ["fault_classifier", "anomaly_detector"]
+            + (["fallback_regressors"] if artifacts["fallbacks"] else []),
         }
         return result
 
@@ -151,25 +169,40 @@ class PredictionService:
         sources: list[str] = []
         transformed_targets = preprocessor.get("target_transforms", {})
         target_scalers = preprocessor.get("target_scalers", {})
+        fallbacks: dict[str, Any] | None = None
         for name in ("soh", "rul", "degradation"):
+            scaled: float | None = None
             model = artifacts["keras"].get(name)
             if model is not None:
-                scaled = float(np.asarray(model.predict(transformed, verbose=0)).ravel()[0])
-                sources.append("Keras")
-            else:
-                scaled = float(artifacts["fallbacks"][name].predict(transformed)[0])
+                try:
+                    scaled = float(np.asarray(model.predict(transformed, verbose=0)).ravel()[0])
+                    sources.append("Keras")
+                except Exception as exc:
+                    logger.warning("Keras %s inference failed; trying sklearn fallback: %s", name, exc)
+            if scaled is None:
+                if fallbacks is None:
+                    fallbacks = self._fallback_regressors()
+                fallback_model = (fallbacks or {}).get(name)
+                if fallback_model is None:
+                    logger.error("No usable regressor for %s; using heuristic fallback", name)
+                    return self._heuristic_prediction(reading)
+                scaled = float(fallback_model.predict(transformed)[0])
                 sources.append("sklearn")
             stats = target_scalers.get(name)
             value = scaled * stats["std"] + stats["mean"] if stats else scaled
             estimates[name] = float(np.expm1(value)) if name in transformed_targets else value
 
         classifier = artifacts["classifier"]
-        class_index = int(classifier.predict(transformed)[0])
-        labels = list(preprocessor["label_encoder"].classes_)
-        condition = str(labels[class_index]) if class_index < len(labels) else "healthy"
-        probabilities = classifier.predict_proba(transformed)[0]
-        class_probability = float(probabilities[class_index])
-        anomaly_score = float(artifacts["anomaly"].decision_function(transformed)[0])
+        try:
+            class_index = int(classifier.predict(transformed)[0])
+            labels = list(preprocessor["label_encoder"].classes_)
+            condition = str(labels[class_index]) if class_index < len(labels) else "healthy"
+            probabilities = classifier.predict_proba(transformed)[0]
+            class_probability = float(probabilities[class_index])
+            anomaly_score = float(artifacts["anomaly"].decision_function(transformed)[0])
+        except Exception as exc:
+            logger.error("Classifier/anomaly inference failed; using heuristic fallback: %s", exc)
+            return self._heuristic_prediction(reading)
 
         # Physical safety overrides: model output never masks a hard threshold breach.
         temperature = row["temperature"]
