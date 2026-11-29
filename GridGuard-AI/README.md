@@ -268,7 +268,7 @@ $env:TF_CPP_MIN_LOG_LEVEL="3"
 python -m pytest tests -q
 ```
 
-Latest result: **14 passed**. Coverage includes API endpoints, repository/fallback behaviour, dataset reproducibility, real model loading, sensor validation, fault rules, edge filtering and simulator persistence.
+Latest result: **20 passed**. Coverage includes API endpoints, repository/fallback behaviour, dataset reproducibility, real model loading, sensor validation, fault rules, edge filtering and simulator persistence.
 
 Frontend production build:
 
@@ -359,7 +359,7 @@ GridGuard-AI/
 │   │   ├── config.py
 │   │   └── main.py
 │   ├── datasets/           # Full + sample synthetic CSV
-│   ├── tests/              # 14 pytest tests
+│   ├── tests/              # 20 pytest tests
 │   ├── trained_models/     # Keras/joblib artifacts + metrics.json
 │   ├── runtime/            # Local DB snapshot (generated)
 │   └── train_model.py
@@ -377,3 +377,9 @@ GridGuard-AI/
 ## Safety and data disclaimer
 
 This project is an educational/community-service demonstration. Synthetic relationships are intentionally simplified, models are not field-validated, and the UI labels RUL as approximate. Do **not** use GridGuard AI for safety-critical protection, warranty decisions or real dispatch control without sensor calibration, historical failure labels, domain review and formal validation.
+
+---
+
+## License
+
+Released under the [MIT License](../LICENSE). Copyright (c) 2026 Shekhar7739.
