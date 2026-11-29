@@ -1,0 +1,12 @@
+# Render Blueprint for the GridGuard AI backend.
+# Sync from Dashboard > Blueprints, or copy these values into the existing
+# service's Settings page. To update an existing service (instead of creating
+# a new one), the `name` below must match that service's name in Render.
+services:
+  - type: web
+    name: gridguard-ai
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health

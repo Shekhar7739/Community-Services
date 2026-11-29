@@ -133,6 +133,23 @@ Interactive API documentation is available at **http://127.0.0.1:8000/docs**.
 
 ---
 
+## Deploying to Render
+
+The backend is a Python web service. Use these settings (also captured in [`render.yaml`](render.yaml)):
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
+| Health Check Path | `/api/health` |
+
+Do **not** use `gunicorn app:app`: `gunicorn` is not a dependency, and the FastAPI instance lives in `app.main`, not in the `app` package root.
+
+To apply the checked-in configuration to an existing service, sync the Blueprint and ensure the `name` in `render.yaml` matches the Render service name. Alternatively, paste the Start Command above into the service's Settings page and redeploy.
+
+---
+
 ## Configuration
 
 Key variables (see [`.env.example`](.env.example) and [`backend/.env.example`](backend/.env.example)):
