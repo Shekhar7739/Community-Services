@@ -7,12 +7,15 @@ motor>=3.5
 mongomock>=4.1
 python-dotenv>=1.0
 python-multipart>=0.0.9
-numpy>=1.26
-pandas>=2.2
-matplotlib>=3.8
-scikit-learn>=1.5
-tensorflow>=2.16
-joblib>=1.4
+# Pinned to the versions used to train the committed artifacts. Render's
+# default Python 3.14 otherwise installs newer scikit-learn/Keras releases
+# that cannot reliably unpickle these models.
+numpy==2.3.3
+pandas==2.3.3
+matplotlib==3.10.6
+scikit-learn==1.7.2
+tensorflow==2.21.0
+joblib==1.5.2
 httpx>=0.27
 pytest>=8.0
 pytest-asyncio>=0.23

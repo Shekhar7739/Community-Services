@@ -239,7 +239,7 @@ The seeded demo user is `admin` / `GridGuard2026!` (PBKDF2 hash). It is for demo
 
 ## Retraining the models
 
-Trained artifacts are committed in `backend/trained_models/`, so training is not required for normal startup. To regenerate the dataset and all models:
+Trained artifacts are committed in `backend/trained_models/`, so training is not required for normal startup. Production pins Python 3.13 (`backend/runtime.txt`) and the exact ML stack in `backend/requirements.txt` to the versions used to train those artifacts; do not relax those pins without retraining and recommitting the models. To regenerate the dataset and all models:
 
 ```powershell
 cd GridGuard-AI/backend
